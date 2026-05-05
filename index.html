@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ملاحة مباشرة</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body { margin:0; font-family: Arial; }
+#map { height: 80vh; }
+
+.controls {
+  height: 20vh;
+  background: #000;
+  color: white;
+  padding: 10px;
+}
+
+button {
+  padding: 10px;
+  margin: 5px;
+  border: none;
+  border-radius: 6px;
+}
+
+.start { background: green; color: white; }
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="controls">
+  📍 موقعك: <span id="status">جاري التحديد...</span><br>
+  🎯 الهدف: <span id="target">-</span><br>
+  <button class="start" onclick="startNav()">🚗 ابدأ التوجيه</button>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+// النقاط
+var points = [
+  ["مقابل الصناعية", 18.523289, 41.948778],
+  ["مقابل الكلية التقنية", 18.521750, 41.923028],
+  ["قبل الربط 411", 18.500623, 41.915460],
+  ["تفريعة مجزوعه شمال", 18.522429, 41.903505],
+  ["بعد مجزء الحشف 9", 18.532574, 41.887511],
+  ["اتجاه الربط 426", 18.526759, 41.886600],
+  ["بعد معيد 5", 18.543831, 41.866947],
+  ["بعد معيد 10", 18.628733, 41.856537],
+  ["شمال مركز حبطن", 18.675869, 41.844557],
+  ["بعد مجزء حبطن", 18.675923, 41.842179]
+];
+
+var map = L.map('map').setView([18.92, 41.95], 11);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+var userLat, userLng;
+var userMarker;
+
+// 📍 تحديد الموقع (محسّن)
+navigator.geolocation.getCurrentPosition(
+  function(pos) {
+    userLat = pos.coords.latitude;
+    userLng = pos.coords.longitude;
+
+    document.getElementById("status").innerText = "تم تحديد الموقع ✔️";
+
+    userMarker = L.marker([userLat, userLng]).addTo(map)
+      .bindPopup("📍 موقعك").openPopup();
+
+    map.setView([userLat, userLng], 13);
+  },
+  function(err) {
+    document.getElementById("status").innerText = "❌ فعل GPS أو اسمح بالموقع";
+  },
+  {
+    enableHighAccuracy: true,
+    timeout: 10000
+  }
+);
+
+// رسم النقاط
+points.forEach(function(p) {
+  L.marker([p[1], p[2]]).addTo(map)
+    .bindPopup(p[0]);
+});
+
+// 🚗 بدء التوجيه (يفتح Google Maps مباشرة)
+function startNav() {
+
+  if (!userLat) {
+    alert("انتظر تحديد موقعك أولاً");
+    return;
+  }
+
+  var target = points[0]; // أول نقطة
+
+  document.getElementById("target").innerText = target[0];
+
+  var url = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${target[1]},${target[2]}&travelmode=driving`;
+
+  window.location.href = url; // نفس الصفحة (حل مشكلة الحظر)
+}
+
+</script>
+
+</body>
+</html>
